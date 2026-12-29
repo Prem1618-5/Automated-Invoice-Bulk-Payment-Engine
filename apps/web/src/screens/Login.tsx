@@ -9,9 +9,11 @@ import { LangToggle } from "../components/LangToggle";
 import { Spinner } from "../components/ui";
 import { useT } from "../i18n";
 import { haptic } from "../lib/haptics";
+import { ThemeToggle } from "../lib/theme";
 
 const PHONE_KEY = "arad.lastPhone";
 const PIN_LEN = 4;
+const showDemo = () => isMockMode() || import.meta.env.VITE_SHOW_DEMO_LOGINS === "1";
 
 const fmtPhone = (p: string) => (p.length > 5 ? `${p.slice(0, 5)} ${p.slice(5)}` : p);
 
@@ -89,7 +91,8 @@ export function Login() {
 
   return (
     <div className="pt-safe pb-safe mx-auto flex min-h-dvh max-w-md flex-col px-4">
-      <div className="flex items-center justify-end pt-3">
+      <div className="flex items-center justify-between gap-2 pt-3">
+        <ThemeToggle compact />
         <LangToggle />
       </div>
       <div className="flex flex-1 flex-col justify-center py-4">
@@ -151,16 +154,32 @@ export function Login() {
           )}
         </div>
 
-        {isMockMode() && (
-          <div className="mb-2 rounded-[14px] border border-dashed border-line p-3">
+        {showDemo() && (
+          <div className="mb-2 rounded-[14px] border border-dashed border-line bg-surface/60 p-3">
             <p className="mb-2 text-cap text-muted">{t("login.demo")}</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="chip" onClick={() => fill("9000000002", "1111")}>
-                {t("login.demoStaff")}
-              </button>
-              <button type="button" className="chip" onClick={() => fill("9000000001", "1234")}>
-                {t("login.demoOwner")}
-              </button>
+              {isMockMode() ? (
+                <>
+                  <button type="button" className="chip" onClick={() => fill("9000000002", "1111")}>
+                    {t("login.demoStaff")}
+                  </button>
+                  <button type="button" className="chip" onClick={() => fill("9000000001", "1234")}>
+                    {t("login.demoOwner")}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="chip" onClick={() => fill("9000000001", "1234")}>
+                    {t("login.demoOwner")}
+                  </button>
+                  <button type="button" className="chip" onClick={() => fill("9000000002", "2222")}>
+                    {t("login.demoApprover")}
+                  </button>
+                  <button type="button" className="chip" onClick={() => fill("9000000011", "1111")}>
+                    {t("login.demoStaff")}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         )}

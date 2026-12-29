@@ -7,6 +7,7 @@ import { BrandMark } from "./components/BrandMark";
 import { ToastProvider } from "./components/toast";
 import { Spinner } from "./components/ui";
 import { LangProvider, translate, useT, type MessageKey } from "./i18n";
+import { ThemeProvider } from "./lib/theme";
 import { Home } from "./screens/Home";
 import { Login } from "./screens/Login";
 
@@ -27,15 +28,17 @@ const Install = lazy(() => import("./screens/Install"));
 
 export function App() {
   return (
-    <LangProvider>
-      <ToastProvider>
-        <ErrorBoundary>
-          <SessionProvider>
-            <Root />
-          </SessionProvider>
-        </ErrorBoundary>
-      </ToastProvider>
-    </LangProvider>
+    <ThemeProvider>
+      <LangProvider>
+        <ToastProvider>
+          <ErrorBoundary>
+            <SessionProvider>
+              <Root />
+            </SessionProvider>
+          </ErrorBoundary>
+        </ToastProvider>
+      </LangProvider>
+    </ThemeProvider>
   );
 }
 

@@ -11,6 +11,7 @@ import { useToast } from "../components/toast";
 import { Amount, Badge, Field, Header, ICON, ListSkeleton, Page, Section, Sheet, Spinner } from "../components/ui";
 import { useI18n } from "../i18n";
 import { invalidate, useResource } from "../lib/resource";
+import { ThemeToggle } from "../lib/theme";
 
 export default function More() {
   const { t } = useI18n();
@@ -38,6 +39,13 @@ export default function More() {
           <div className="card flex items-center justify-between gap-3 p-3 pl-4">
             <span className="text-body">{t("lang.label")}</span>
             <LangToggle />
+          </div>
+        </Section>
+
+        <Section title={t("theme.section")}>
+          <div className="card flex items-center justify-between gap-3 p-3 pl-4">
+            <span className="text-body">{t("theme.label")}</span>
+            <ThemeToggle />
           </div>
         </Section>
 

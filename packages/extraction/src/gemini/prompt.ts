@@ -32,7 +32,7 @@ RULES
    - box: bounding box of the whole row on its page, normalised 0..1 of the page image (x, y = top-left corner; w, h = width, height); page = 0-based index of the image.
    - confidence: 0..1, how sure you are of this row overall.
 9. amountIncludesTax: true if the line "amount" column includes GST, false if it is before GST (the GST is added below the table), null if unsure.
-10. Totals (from the totals area, as printed; null if not printed): taxable (total taxable value), cgst, sgst, igst (total tax amounts), otherCharges (freight, packing, cartage, delivery charges; sum if several), discount (invoice-level discount after the table, positive number), roundOff (signed, e.g. -0.40 or 0.35), grandTotal (final invoice value / net amount payable).
+10. Totals (from the totals area, as printed; null if not printed): taxable (total taxable value), cgst, sgst, igst (separate tax totals when broken out), totalTax (ONLY when the invoice prints a single combined tax total like "Tot. Tax Amount" or "Total GST" without separate CGST/SGST/IGST lines), otherCharges (freight, packing, cartage, delivery, "Other Expenses"; sum if several), discount (ONLY an invoice-level discount printed after the table — NEVER copy the table's footer column sum of line discounts here), roundOff (signed, e.g. -0.40 or 0.35), grandTotal (final total invoice value like "Tot. Invoice Amt" / "Grand Total", NOT the balance remaining after an advance/received payment).
 11. confidence: for each header field and each totals field, 0..1. Use 0.95+ only when the print is sharp and unambiguous; 0.5 or less when partly unreadable.
 12. notes: short remarks a checker should know (handwritten correction, torn or cut-off area, unreadable row, page missing). Empty list if none.
 
@@ -42,7 +42,7 @@ type S = Record<string, unknown>;
 const num = (description?: string): S => ({ type: "NUMBER", nullable: true, ...(description ? { description } : {}) });
 const str = (description?: string): S => ({ type: "STRING", nullable: true, ...(description ? { description } : {}) });
 
-const CONF_KEYS = ["vendorName", "sellerGstin", "buyerGstin", "invoiceNo", "invoiceDate", "irn", "docType", "taxable", "cgst", "sgst", "igst", "otherCharges", "discount", "roundOff", "grandTotal"];
+const CONF_KEYS = ["vendorName", "sellerGstin", "buyerGstin", "invoiceNo", "invoiceDate", "irn", "docType", "taxable", "cgst", "sgst", "igst", "totalTax", "otherCharges", "discount", "roundOff", "grandTotal"];
 
 /** Gemini responseSchema (OpenAPI subset). Mapped to RawExtraction by parseGeminiPayload. */
 export const RESPONSE_SCHEMA: S = {
@@ -95,8 +95,8 @@ export const RESPONSE_SCHEMA: S = {
     amountIncludesTax: { type: "BOOLEAN", nullable: true },
     totals: {
       type: "OBJECT",
-      properties: { taxable: num(), cgst: num(), sgst: num(), igst: num(), otherCharges: num(), discount: num(), roundOff: num(), grandTotal: num() },
-      propertyOrdering: ["taxable", "cgst", "sgst", "igst", "otherCharges", "discount", "roundOff", "grandTotal"],
+      properties: { taxable: num(), cgst: num(), sgst: num(), igst: num(), totalTax: num("combined tax total when CGST/SGST/IGST are not split separately"), otherCharges: num(), discount: num("invoice-level discount after the table only; NOT the sum of line discounts"), roundOff: num(), grandTotal: num("total invoice amount, NOT balance due after received/advance") },
+      propertyOrdering: ["taxable", "cgst", "sgst", "igst", "totalTax", "otherCharges", "discount", "roundOff", "grandTotal"],
     },
     confidence: {
       type: "OBJECT",
@@ -109,4 +109,4 @@ export const RESPONSE_SCHEMA: S = {
   propertyOrdering: ["header", "lines", "amountIncludesTax", "totals", "confidence", "notes"],
 };
 
-export const TOTALS_KEYS = ["taxable", "cgst", "sgst", "igst", "otherCharges", "discount", "roundOff", "grandTotal"];
+export const TOTALS_KEYS = ["taxable", "cgst", "sgst", "igst", "totalTax", "otherCharges", "discount", "roundOff", "grandTotal"];

@@ -33,6 +33,8 @@ export interface ReaderDraft {
   headerConf: Partial<Record<HeaderField, number>>;
   totals: Partial<InvoiceTotals>;
   totalsConf: Partial<Record<keyof InvoiceTotals, number>>;
+  /** Combined GST total (paise) when printed without a CGST/SGST/IGST split. */
+  totalTaxPaise?: number;
   lines: DraftLine[];
   amountIncludesTax: boolean;
   rateIncludesTax: boolean;
@@ -80,7 +82,8 @@ export function decideIncludesTax(raw: NormRaw): InclDecision {
   const ro = fin(t.roundOff) ? rupeesToPaise(t.roundOff) : 0;
   const taxable = fin(t.taxable) ? rupeesToPaise(t.taxable) : undefined;
   const grand = fin(t.grandTotal) ? rupeesToPaise(t.grandTotal) : undefined;
-  const taxSum = (fin(t.cgst) ? rupeesToPaise(t.cgst) : 0) + (fin(t.sgst) ? rupeesToPaise(t.sgst) : 0) + (fin(t.igst) ? rupeesToPaise(t.igst) : 0);
+  const splitTaxSum = (fin(t.cgst) ? rupeesToPaise(t.cgst) : 0) + (fin(t.sgst) ? rupeesToPaise(t.sgst) : 0) + (fin(t.igst) ? rupeesToPaise(t.igst) : 0);
+  const taxSum = splitTaxSum > 0 ? splitTaxSum : fin(t.totalTax) ? rupeesToPaise(t.totalTax) : 0;
 
   // Line evidence: does qty × rate − disc land on the amount (rate and amount same basis) or on amount/(1+gst)?
   let samebasis = 0;
@@ -259,5 +262,6 @@ export function toDraft(provider: string, vendor: string, input: RawExtraction):
   if (totals.discountPaise !== undefined) totals.discountPaise = Math.abs(totals.discountPaise);
   const headerConf: ReaderDraft["headerConf"] = {};
   for (const k of ["vendorName", "sellerGstin", "buyerGstin", "invoiceNo", "invoiceDate", "irn", "docType"] as HeaderField[]) headerConf[k] = conf[k] ?? DEFAULT_CONF;
-  return { provider, vendor, header: raw.header, headerConf, totals, totalsConf, lines, amountIncludesTax: d.amountIncludesTax, rateIncludesTax: d.rateIncludesTax, notes };
+  const totalTaxPaise = fin(raw.totals.totalTax) ? rupeesToPaise(raw.totals.totalTax) : undefined;
+  return { provider, vendor, header: raw.header, headerConf, totals, totalsConf, ...(totalTaxPaise !== undefined ? { totalTaxPaise } : {}), lines, amountIncludesTax: d.amountIncludesTax, rateIncludesTax: d.rateIncludesTax, notes };
 }

@@ -1,7 +1,8 @@
 import { formatInr, toPaise, type PaymentRunDetail, type PaymentRunItem } from "@arad/core";
-import { CircleAlert, CircleCheck, Download, FileCheck2, FileSpreadsheet, KeyRound, LogIn, MonitorUp, Share2, ShieldCheck, Upload, Wallet, XCircle } from "lucide-react";
+import { CircleAlert, CircleCheck, Download, FileCheck2, FileSpreadsheet, KeyRound, LogIn, MonitorUp, Play, Share2, ShieldCheck, Upload, Wallet, XCircle } from "lucide-react";
 import { useState } from "react";
 import { api, errorMessage } from "../../api/client";
+import { PaymentAnimation } from "../../components/PaymentAnimation";
 import { useToast } from "../../components/toast";
 import { Amount, BottomBar, ErrorState, Header, ICON, ListSkeleton, Page, Section, Sheet, Spinner } from "../../components/ui";
 import { useI18n } from "../../i18n";
@@ -18,6 +19,7 @@ export default function RunDetail({ id }: { id: string }) {
   const [paidSheet, setPaidSheet] = useState(false);
   const [failItem, setFailItem] = useState<PaymentRunItem | null>(null);
   const [cancelSheet, setCancelSheet] = useState(false);
+  const [payAnim, setPayAnim] = useState<{ open: boolean; demo: boolean }>({ open: false, demo: false });
   const r = res.data;
 
   const act = async (name: string, fn: () => Promise<PaymentRunDetail>, msg?: string) => {
@@ -225,8 +227,11 @@ export default function RunDetail({ id }: { id: string }) {
           </div>
         </Section>
 
+        <button type="button" className="btn btn-soft mt-4 w-full" onClick={() => setPayAnim({ open: true, demo: true })} data-testid="preview-payment-anim">
+          <Play size={18} strokeWidth={2} /> {t("payAnim.preview")}
+        </button>
         {r.file && (
-          <button type="button" className="btn btn-ghost mt-4 w-full" onClick={() => void advice()}>
+          <button type="button" className="btn btn-ghost mt-2 w-full" onClick={() => void advice()}>
             <FileSpreadsheet {...ICON} /> {t("file.advice")}
           </button>
         )}
@@ -262,7 +267,18 @@ export default function RunDetail({ id }: { id: string }) {
         </BottomBar>
       )}
 
-      <PaidSheet open={paidSheet} run={r} onClose={() => setPaidSheet(false)} busy={busy === "paid"} onSubmit={async (utrs) => (await act("paid", () => api.markPaid(r.id, utrs), t("run.paidToast"))) && setPaidSheet(false)} />
+      <PaidSheet
+        open={paidSheet}
+        run={r}
+        onClose={() => setPaidSheet(false)}
+        busy={busy === "paid"}
+        onSubmit={async (utrs) => {
+          if (await act("paid", () => api.markPaid(r.id, utrs), t("run.paidToast"))) {
+            setPaidSheet(false);
+            setPayAnim({ open: true, demo: false });
+          }
+        }}
+      />
       <FailSheet item={failItem} onClose={() => setFailItem(null)} busy={busy === "fail"} onSubmit={async (reason) => failItem && (await act("fail", () => api.markFailed(r.id, failItem.id, reason), t("run.failedToast"))) && setFailItem(null)} />
       <Sheet
         open={cancelSheet}
@@ -281,6 +297,7 @@ export default function RunDetail({ id }: { id: string }) {
       >
         <p className="text-body text-muted">{t("run.cancelText")}</p>
       </Sheet>
+      <PaymentAnimation open={payAnim.open} run={r} demoMode={payAnim.demo} onClose={() => setPayAnim({ open: false, demo: false })} />
     </>
   );
 }

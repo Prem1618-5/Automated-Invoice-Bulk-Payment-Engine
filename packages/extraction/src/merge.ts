@@ -12,6 +12,7 @@
  */
 
 import {
+  combinedTaxFromMeta,
   computeLine,
   computedGrandTotal,
   expectedTaxType,
@@ -491,6 +492,44 @@ function mergeTotals(drafts: ReaderDraft[], lines: MergedLine[], header: Invoice
     totals[f] = value;
     meta[f] = m;
   }
+
+  // Guard against a reader copying the table's footer sum of line discounts into invoice-level discount.
+  if (totals.discountPaise > 0) {
+    const lineDiscSum = lines.reduce((s, l) => s + l.discountPaise, 0);
+    const linesTotal = lines.reduce((s, l) => s + l.totalPaise, 0);
+    const withoutInvDisc = linesTotal + totals.otherChargesPaise + totals.roundOffPaise;
+    const withInvDisc = withoutInvDisc - totals.discountPaise;
+    if (lineDiscSum > 0 && Math.abs(totals.discountPaise - lineDiscSum) <= tol && totals.grandTotalPaise > 0 && Math.abs(withoutInvDisc - totals.grandTotalPaise) <= tol && Math.abs(withInvDisc - totals.grandTotalPaise) > tol) {
+      totals.discountPaise = 0;
+      meta.discountPaise = { confidence: 0.85, reason: "table-footer line discount sum ignored to avoid double-counting" };
+    }
+  }
+
+  // Combined tax total (e.g. "Tot. Tax Amount") when CGST/SGST/IGST are not split separately.
+  const combinedCandidates = drafts.map((d) => d.totalTaxPaise).filter((v): v is number => v !== undefined && v > 0);
+  if (!anyTax && combinedCandidates.length > 0) {
+    const lineTaxSum = lines.reduce((s, l) => s + l.taxPaise, 0);
+    const combined = combinedCandidates.find((v) => Math.abs(v - lineTaxSum) <= tol) ?? combinedCandidates[0]!;
+    const tt = expectedTaxType(header.sellerGstin, header.buyerGstin);
+    if (tt === "IGST") {
+      totals.igstPaise = combined;
+      meta.igstPaise = { confidence: 0.75, flagged: true, reason: "combined tax total assigned to IGST from GSTIN states" };
+    } else if (tt === "CGST_SGST") {
+      totals.cgstPaise = Math.floor(combined / 2);
+      totals.sgstPaise = combined - totals.cgstPaise;
+      meta.cgstPaise = { confidence: 0.75, flagged: true, reason: "combined tax total split evenly into CGST + SGST from GSTIN states" };
+      meta.sgstPaise = { confidence: 0.75, flagged: true, reason: "combined tax total split evenly into CGST + SGST from GSTIN states" };
+    } else {
+      // States unknown (e.g. blank GSTINs): preserve printed combined total without inventing a split.
+      meta.cgstPaise = {
+        confidence: 0.5,
+        flagged: true,
+        reason: "combined tax total printed without CGST/SGST/IGST split",
+        sources: { ...(meta.cgstPaise?.sources ?? {}), totalTax: String(combined) },
+      };
+    }
+  }
+
   return { totals, meta };
 }
 
@@ -502,7 +541,8 @@ function applyChecks(d: MergedDraft, opts: MergeOptions) {
   const lines: InvoiceLine[] = d.lines.map((l) => ({ ...l, id: `l${l.idx}` }));
   const cfg: Partial<CheckConfig> = { ...opts.checkConfig };
   if (opts.storeGstins?.length) cfg.storeGstins = opts.storeGstins;
-  const checks = runChecks({ header: d.header, totals: d.totals, lines, qr: opts.qr }, cfg);
+  const combinedTaxPaise = combinedTaxFromMeta(d.totalsMeta);
+  const checks = runChecks({ header: d.header, totals: d.totals, lines, qr: opts.qr, combinedTaxPaise }, cfg);
   const hm = (f: HeaderField, max: number, reason: string) => (d.headerMeta[f] = lower(d.headerMeta[f], max, reason));
   const tm = (f: TotalsField, max: number, reason: string) => (d.totalsMeta[f] = lower(d.totalsMeta[f], max, reason));
   for (const c of checks) {
