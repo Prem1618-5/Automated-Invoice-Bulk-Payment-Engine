@@ -7,6 +7,7 @@ import { useSession } from "../../app/session";
 import { Amount, Badge, ErrorState, ListSkeleton, Section, Skeleton } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { fmtDate } from "../../lib/format";
+import { ThemeToggle } from "../../lib/theme";
 import { useResource } from "../../lib/resource";
 import { RunStateBadge } from "./RunBits";
 
@@ -28,6 +29,7 @@ export default function Dashboard() {
             <p className="text-body text-muted">{new Date().toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>
             <h1 className="truncate text-h1 font-semibold">{t("dash.hello", { name: me?.name.split(" ")[0] ?? "" })}</h1>
           </div>
+          <ThemeToggle compact />
         </div>
 
         {res.error && !d ? (

@@ -212,7 +212,7 @@ export function normaliseRaw(input: RawExtraction | Record<string, unknown>): No
 
   const t = (src.totals ?? {}) as Record<string, unknown>;
   const totals: RawExtraction["totals"] = {};
-  for (const k of ["taxable", "cgst", "sgst", "igst", "otherCharges", "discount", "roundOff", "grandTotal"] as const) {
+  for (const k of ["taxable", "cgst", "sgst", "igst", "totalTax", "otherCharges", "discount", "roundOff", "grandTotal"] as const) {
     const n = parseNum(t[k]);
     if (n !== undefined) totals[k] = n;
   }

@@ -41,8 +41,7 @@ RUN apt-get update \
 
 COPY --from=manifests /manifests/ ./
 RUN corepack install
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile
 
 COPY . .
 RUN pnpm --filter @arad/web build \
@@ -50,8 +49,7 @@ RUN pnpm --filter @arad/web build \
 
 # Self-contained api folder with production dependencies only.
 # --legacy: works without inject-workspace-packages in pnpm-workspace.yaml.
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm --filter @arad/api deploy --prod --legacy /out/api \
+RUN pnpm --filter @arad/api deploy --prod --legacy /out/api \
  # Make sure build output and any non-JS assets (e.g. SQL migrations) are
  # there even if the package's "files"/ignore rules leave them out.
  && tar -C services/api --exclude=./node_modules -cf - . | tar -C /out/api -xf - \

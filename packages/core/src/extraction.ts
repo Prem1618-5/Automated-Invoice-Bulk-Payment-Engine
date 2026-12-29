@@ -26,6 +26,8 @@ export interface RawExtraction {
     cgst?: number;
     sgst?: number;
     igst?: number;
+    /** Combined GST/tax total when the invoice does not break down CGST/SGST/IGST separately. */
+    totalTax?: number;
     otherCharges?: number;
     discount?: number;
     roundOff?: number;

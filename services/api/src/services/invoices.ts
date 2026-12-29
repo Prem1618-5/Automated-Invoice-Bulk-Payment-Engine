@@ -2,6 +2,7 @@
 import {
   balanceHints,
   blockingFailures,
+  combinedTaxFromMeta,
   computeLine,
   financialYear,
   isValidGstin,
@@ -309,7 +310,14 @@ export function countFlags(headerMeta: object, totalsMeta: object, lines: Invoic
 
 export function checksFor(r: InvoiceRow, lines: InvoiceLine[], gstins: string[]): CheckResult[] {
   return runChecks(
-    { header: rowHeader(r), totals: rowTotals(r), lines, qr: u(r.qr), lockedTotalPaise: u(r.locked_total_paise) },
+    {
+      header: rowHeader(r),
+      totals: rowTotals(r),
+      lines,
+      qr: u(r.qr),
+      lockedTotalPaise: u(r.locked_total_paise),
+      combinedTaxPaise: combinedTaxFromMeta(r.totals_meta),
+    },
     { storeGstins: gstins, today: istToday() },
   );
 }

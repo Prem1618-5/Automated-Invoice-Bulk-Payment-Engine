@@ -201,6 +201,16 @@ export interface CheckInput {
   lines: InvoiceLine[];
   qr?: EInvoiceQr;
   lockedTotalPaise?: number;
+  /** Printed combined tax total (paise) when CGST/SGST/IGST were not broken out separately. */
+  combinedTaxPaise?: number;
+}
+
+/** Reads the optional combined tax total stashed by extraction inside totalsMeta.cgstPaise.sources.totalTax. */
+export function combinedTaxFromMeta(totalsMeta: Partial<Record<TotalsField, FieldMeta>> | undefined): number | undefined {
+  const raw = totalsMeta?.cgstPaise?.sources?.totalTax;
+  if (!raw || !/^\d+$/.test(raw)) return undefined;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) && n > 0 ? n : undefined;
 }
 
 /** Deterministic checks. "fail" blocks sealing; "warn" needs a human look. */
@@ -246,7 +256,16 @@ export function runChecks(input: CheckInput, cfg: Partial<CheckConfig> = {}): Ch
 
   const sumTax = lines.reduce((s, l) => s + l.taxPaise, 0);
   const printedTax = t.cgstPaise + t.sgstPaise + t.igstPaise;
-  add("tax_sum", Math.abs(sumTax - printedTax) <= tol ? "pass" : "fail", Math.abs(sumTax - printedTax) <= tol ? "Tax adds up" : "Line taxes do not add up to the tax total");
+  if (printedTax === 0 && input.combinedTaxPaise !== undefined && input.combinedTaxPaise > 0) {
+    const ok = Math.abs(sumTax - input.combinedTaxPaise) <= tol;
+    add(
+      "tax_sum",
+      ok ? "warn" : "fail",
+      ok ? "Tax adds up to the printed total tax, but CGST/SGST/IGST split is missing" : "Line taxes do not add up to the printed total tax",
+    );
+  } else {
+    add("tax_sum", Math.abs(sumTax - printedTax) <= tol ? "pass" : "fail", Math.abs(sumTax - printedTax) <= tol ? "Tax adds up" : "Line taxes do not add up to the tax total");
+  }
 
   const grand = computedGrandTotal(lines, t);
   add("grand_total", grand === t.grandTotalPaise ? "pass" : "fail", grand === t.grandTotalPaise ? "Grand total adds up" : "Lines + charges + round-off do not equal the grand total");

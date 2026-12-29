@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeLine, runChecks, toMilli, toPaise, type EInvoiceQr, type InvoiceLine } from "@arad/core";
+import { computeLine, runChecks, toMilli, toPaise, type EInvoiceQr, type InvoiceLine, type RawExtraction } from "@arad/core";
 import { decideIncludesTax, mergeDrafts, normaliseRaw, toDraft, type MergedDraft } from "../src/index.js";
 import { BUYER, OTHER_STATE_BUYER, SELLER, STD_LINES, TODAY, clone, gstin, invoice, printedLine } from "./helpers.js";
 
@@ -381,5 +381,35 @@ describe("merger: empty and edge cases", () => {
     const d = merge(a, clone(a));
     expect(d.headerMeta.sellerGstin!.confidence).toBeLessThan(0.6);
     expect(d.headerMeta.sellerGstin!.flagged).toBe(true);
+  });
+
+  it("combined totalTax with blank GSTINs preserves totalTax in metadata without fabricating CGST/SGST", () => {
+    const line = printedLine("Item 01", 10, 1000, 18, { discount: 100, amount: 11682 });
+    const raw: RawExtraction = {
+      header: { docType: "INV" },
+      amountIncludesTax: true,
+      lines: [line],
+      totals: { taxable: 9900, totalTax: 1782, otherCharges: 1000, grandTotal: 12682 },
+    };
+    const d = mergeDrafts([toDraft("A", "v", raw)], opts);
+    expect(d.totals.cgstPaise).toBe(0);
+    expect(d.totals.sgstPaise).toBe(0);
+    expect(d.totals.igstPaise).toBe(0);
+    expect(d.totals.otherChargesPaise).toBe(100000);
+    expect(d.totals.grandTotalPaise).toBe(1268200);
+    expect(d.totalsMeta.cgstPaise?.sources?.totalTax).toBe("178200");
+  });
+
+  it("ignores table-footer discount sum copied into totals.discount when grandTotal already reflects line discounts", () => {
+    const line = printedLine("Item 01", 10, 1000, 18, { discount: 100, amount: 11682 });
+    const raw: RawExtraction = {
+      header: { docType: "INV" },
+      amountIncludesTax: true,
+      lines: [line],
+      totals: { taxable: 9900, totalTax: 1782, discount: 100, otherCharges: 1000, grandTotal: 12682 },
+    };
+    const d = mergeDrafts([toDraft("A", "v", raw)], opts);
+    expect(d.totals.discountPaise).toBe(0);
+    expect(d.totals.grandTotalPaise).toBe(1268200);
   });
 });

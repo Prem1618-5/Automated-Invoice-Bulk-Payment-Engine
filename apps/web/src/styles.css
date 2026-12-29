@@ -1,51 +1,52 @@
 @import "tailwindcss";
 
-/* Design tokens from docs/BUILD.md. Light by default, dark via prefers-color-scheme. */
-:root {
-  --bg: #f7f7f5;
+/* Design tokens. Crisp Light UI by default; switchable via data-theme="dark". */
+:root,
+:root[data-theme="light"] {
+  --bg: #f6f7f4;
   --surface: #ffffff;
-  --surface-2: #f1f1ee;
-  --line: #e7e5e0;
-  --text: #111614;
-  --muted: #5b635f;
-  --brand: #0e7c66;
+  --surface-2: #eff1ed;
+  --line: #e2e6df;
+  --text: #101916;
+  --muted: #525d57;
+  --brand: #0c745f;
   --brand-ink: #ffffff;
-  --brand-soft: #e3f1ed;
-  --ok: #12805c;
-  --ok-soft: #e4f3ec;
-  --warn: #b26a00;
-  --warn-soft: #fdf1dc;
-  --bad: #c2362b;
-  --bad-soft: #fbe7e5;
-  --info: #2f6fde;
-  --info-soft: #e7eefc;
-  --scrim: rgb(17 22 20 / 0.45);
-  --shadow-sheet: 0 -8px 32px rgb(17 22 20 / 0.12);
+  --brand-soft: #e1f3ee;
+  --ok: #107a57;
+  --ok-soft: #e2f3eb;
+  --warn: #a86200;
+  --warn-soft: #fef1d8;
+  --bad: #be3328;
+  --bad-soft: #fce6e4;
+  --info: #2864cc;
+  --info-soft: #e5edfc;
+  --scrim: rgb(16 25 22 / 0.42);
+  --shadow-card: 0 1px 2px rgb(16 25 22 / 0.04), 0 4px 12px rgb(16 25 22 / 0.03);
+  --shadow-sheet: 0 -8px 32px rgb(16 25 22 / 0.14);
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b0d0c;
-    --surface: #141716;
-    --surface-2: #1b1f1d;
-    --line: #26302c;
-    --text: #eef2ef;
-    --muted: #9aa6a0;
-    --brand: #34c79f;
-    --brand-ink: #062a20;
-    --brand-soft: #12312a;
-    --ok: #3ccf95;
-    --ok-soft: #10291f;
-    --warn: #f0a63a;
-    --warn-soft: #2e2210;
-    --bad: #ff7a6e;
-    --bad-soft: #33150f;
-    --info: #7aa7ff;
-    --info-soft: #131f38;
-    --scrim: rgb(0 0 0 / 0.6);
-    --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.5);
-    color-scheme: dark;
-  }
+:root[data-theme="dark"] {
+  --bg: #0b0d0c;
+  --surface: #141716;
+  --surface-2: #1b1f1d;
+  --line: #26302c;
+  --text: #eef2ef;
+  --muted: #9aa6a0;
+  --brand: #34c79f;
+  --brand-ink: #062a20;
+  --brand-soft: #12312a;
+  --ok: #3ccf95;
+  --ok-soft: #10291f;
+  --warn: #f0a63a;
+  --warn-soft: #2e2210;
+  --bad: #ff7a6e;
+  --bad-soft: #33150f;
+  --info: #7aa7ff;
+  --info-soft: #131f38;
+  --scrim: rgb(0 0 0 / 0.62);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.25);
+  --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.55);
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -146,6 +147,7 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
   }
   .btn {
     display: inline-flex;
@@ -363,6 +365,58 @@
 }
 .anim-spin {
   animation: spin 900ms linear infinite;
+}
+
+@keyframes pay-bar-sheen {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes pay-pulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.14);
+    opacity: 0.25;
+  }
+}
+@keyframes pay-spark {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--ang, 0deg)) translateY(-20px) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--ang, 0deg)) translateY(calc(-1 * var(--dist, 64px))) scale(1.15);
+  }
+}
+.pay-bar {
+  background: linear-gradient(90deg, var(--brand) 0%, var(--ok) 45%, #65e3b6 55%, var(--ok) 65%, var(--brand) 100%);
+  background-size: 200% 100%;
+  animation: pay-bar-sheen 1.8s linear infinite;
+}
+.pay-pulse {
+  animation: pay-pulse 1.2s ease-in-out infinite;
+}
+.pay-spark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  margin-top: -3.5px;
+  border-radius: 999px;
+  animation: pay-spark 760ms 220ms var(--ease-out-soft) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
